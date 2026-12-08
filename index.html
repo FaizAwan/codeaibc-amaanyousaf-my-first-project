@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POS Studio · Sell</title>
+  <meta name="description" content="Browser-based point-of-sale for small shops: sell, manage products, view reports.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="index.html">
+  <meta name="theme-color" content="#0f766e">
+  <meta property="og:title" content="POS Studio">
+  <meta property="og:description" content="Browser-based point-of-sale for small shops.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="POS Studio">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="app-header">
+    <div class="brand">
+      <svg class="brand-icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v3H2V6a2 2 0 0 1 2-2zm-2 7h20v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7zm4 3v2h6v-2H6z"/></svg>
+      <span class="brand-name" id="shop-brand">POS Studio</span>
+    </div>
+    <nav class="app-nav" aria-label="Main">
+      <a href="#sell" data-route="sell">Sell</a>
+      <a href="#products" data-route="products">Products</a>
+      <a href="#reports" data-route="reports">Reports</a>
+      <a href="#settings" data-route="settings">Settings</a>
+    </nav>
+    <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+    </button>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="view" id="view-sell" aria-labelledby="h-sell" hidden>
+      <h1 class="visually-hidden" id="h-sell">Sell</h1>
+      <div class="sell-layout">
+        <div class="catalog">
+          <div class="search-row">
+            <label class="sr-only" for="search">Search products or enter barcode / SKU</label>
+            <div class="search-field">
+              <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg>
+              <input id="search" type="search" autocomplete="off" placeholder="Search name, SKU or scan barcode (press /)">
+            </div>
+          </div>
+          <div class="chips" id="category-chips" role="group" aria-label="Filter by category"></div>
+          <div class="product-grid" id="product-grid" aria-live="polite"></div>
+        </div>
+
+        <aside class="cart" id="cart" aria-label="Current order">
+          <div class="cart-head">
+            <h2>Current order</h2>
+            <span class="badge" id="cart-count">0 items</span>
+          </div>
+          <div class="cart-lines" id="cart-lines"></div>
+          <div class="totals">
+            <div class="totals-row"><span>Subtotal</span><span id="t-subtotal">—</span></div>
+            <div class="totals-row discount-row">
+              <span>Discount</span>
+              <div class="discount-controls">
+                <select id="discount-type" aria-label="Discount type">
+                  <option value="fixed">Fixed</option>
+                  <option value="percent">%</option>
+                </select>
+                <input id="discount-value" type="number" min="0" step="0.01" value="0" aria-label="Discount value">
+              </div>
+            </div>
+            <div class="totals-row"><span>Tax (<span id="t-taxrate">0</span>%)</span><span id="t-tax">—</span></div>
+            <div class="totals-row grand"><span>Total</span><span id="t-total">—</span></div>
+          </div>
+
+          <div class="payment">
+            <fieldset class="method-group">
+              <legend>Payment method</legend>
+              <label><input type="radio" name="method" value="cash" checked> Cash</label>
+              <label><input type="radio" name="method" value="card"> Card</label>
+              <label><input type="radio" name="method" value="split"> Split</label>
+            </fieldset>
+            <div class="cash-block" id="cash-block">
+              <label for="tendered">Cash tendered</label>
+              <input id="tendered" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+              <div class="quick-amounts" id="quick-amounts"></div>
+              <p class="change-line">Change: <strong id="change-out">—</strong></p>
+            </div>
+            <div class="split-block" id="split-block" hidden>
+              <label for="split-cash">Cash portion</label>
+              <input id="split-cash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+              <p class="change-line">Card portion: <strong id="split-card">—</strong></p>
+            </div>
+            <p class="form-error" id="pay-error" role="alert"></p>
+          </div>
+
+          <div class="cart-actions">
+            <button type="button" class="btn btn-ghost" id="btn-undo" disabled>Undo</button>
+            <button type="button" class="btn btn-ghost" id="btn-hold">Hold</button>
+            <button type="button" class="btn btn-ghost" id="btn-recall">Recall</button>
+            <button type="button" class="btn btn-ghost" id="btn-clear">Clear</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-block btn-lg" id="btn-complete">Complete sale <kbd>F2</kbd></button>
+          <div class="held-list" id="held-list" aria-label="Held orders"></div>
+        </aside>
+      </div>
+      <button type="button" class="mobile-cart-toggle" id="mobile-cart-toggle" aria-expanded="false" aria-controls="cart">
+        View order (<span id="mobile-count">0</span>)
+      </button>
+    </section>
+
+    <section class="view" id="view-products" aria-labelledby="h-products" hidden>
+      <div class="view-head">
+        <h1 id="h-products">Products</h1>
+        <div class="view-tools">
+          <label class="sr-only" for="p-search">Search products</label>
+          <input id="p-search" type="search" placeholder="Search products">
+          <label class="sr-only" for="p-cat">Filter by category</label>
+          <select id="p-cat"></select>
+          <button type="button" class="btn btn-ghost" id="btn-csv-import">Import CSV</button>
+          <button type="button" class="btn btn-ghost" id="btn-csv-export">Export CSV</button>
+          <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+          <button type="button" class="btn btn-primary" id="btn-add-product">Add product</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption class="sr-only">Product list</caption>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">SKU</th>
+              <th scope="col">Category</th>
+              <th scope="col" class="num">Price</th>
+              <th scope="col" class="num">Cost</th>
+              <th scope="col" class="num">Stock</th>
+              <th scope="col">Status</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="product-rows"></tbody>
+        </table>
+      </div>
+      <p class="empty-state" id="product-empty" hidden>No products match your filters. Add one to get started.</p>
+    </section>
+
+    <section class="view" id="view-reports" aria-labelledby="h-reports" hidden>
+      <div class="view-head">
+        <h1 id="h-reports">Reports</h1>
+        <div class="view-tools">
+          <label for="r-from">From</label>
+          <input type="date" id="r-from">
+          <label for="r-to">To</label>
+          <input type="date" id="r-to">
+          <button type="button" class="btn btn-ghost" id="btn-report-csv">Export CSV</button>
+        </div>
+      </div>
+      <div class="summary-cards">
+        <article class="card"><h2>Today's sales</h2><p class="metric" id="m-today">—</p></article>
+        <article class="card"><h2>Orders today</h2><p class="metric" id="m-orders">—</p></article>
+        <article class="card"><h2>Avg order value</h2><p class="metric" id="m-avg">—</p></article>
+        <article class="card"><h2>Top product</h2><p class="metric small" id="m-top">—</p></article>
+      </div>
+      <div class="card chart-card">
+        <h2>Sales by day (selected range)</h2>
+        <div id="chart" class="chart" role="img" aria-label="Bar chart of daily sales"></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption class="sr-only">Sales in selected range</caption>
+          <thead>
+            <tr>
+              <th scope="col">Order</th>
+              <th scope="col">Date</th>
+              <th scope="col">Method</th>
+              <th scope="col" class="num">Items</th>
+              <th scope="col" class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody id="sales-rows"></tbody>
+        </table>
+      </div>
+      <p class="empty-state" id="sales-empty" hidden>No completed sales in this range yet.</p>
+    </section>
+
+    <section class="view" id="view-settings" aria-labelledby="h-settings" hidden>
+      <div class="view-head"><h1 id="h-settings">Settings</h1></div>
+      <form class="card form-grid" id="settings-form" novalidate>
+        <div class="field"><label for="s-name">Shop name</label><input id="s-name" required></div>
+        <div class="field"><label for="s-address">Address</label><input id="s-address"></div>
+        <div class="field"><label for="s-currency">Currency symbol</label><input id="s-currency" maxlength="4" required></div>
+        <div class="field"><label for="s-tax">Tax rate (%)</label><input id="s-tax" type="number" min="0" max="100" step="0.01" required></div>
+        <div class="field"><label for="s-low">Low-stock threshold</label><input id="s-low" type="number" min="0" step="1" required></div>
+        <div class="field full"><label for="s-footer">Receipt footer</label><input id="s-footer"></div>
+        <p class="form-error full" id="settings-error" role="alert"></p>
+        <div class="form-actions full"><button type="submit" class="btn btn-primary">Save settings</button></div>
+      </form>
+
+      <div class="card">
+        <h2>Data</h2>
+        <p class="hint">Backup contains all products, sales, held orders and settings.</p>
+        <div class="view-tools">
+          <button type="button" class="btn btn-ghost" id="btn-backup">Download backup</button>
+          <button type="button" class="btn btn-ghost" id="btn-restore">Restore backup</button>
+          <input type="file" id="restore-file" accept="application/json,.json" hidden>
+          <button type="button" class="btn btn-danger" id="btn-reset">Reset data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-product" class="modal" aria-labelledby="dlg-product-title">
+    <form method="dialog" id="product-form" novalidate class="modal-body">
+      <h2 id="dlg-product-title">Add product</h2>
+      <div class="form-grid">
+        <div class="field full"><label for="f-name">Name</label><input id="f-name" required></div>
+        <div class="field"><label for="f-sku">SKU</label><input id="f-sku" required></div>
+        <div class="field"><label for="f-cat">Category</label><input id="f-cat" list="cat-list" required><datalist id="cat-list"></datalist></div>
+        <div class="field"><label for="f-price">Price</label><input id="f-price" type="number" min="0" step="0.01" required></div>
+        <div class="field"><label for="f-cost">Cost</label><input id="f-cost" type="number" min="0" step="0.01" required></div>
+        <div class="field"><label for="f-stock">Stock</label><input id="f-stock" type="number" min="0" step="1" required></div>
+        <p class="form-error full" id="product-error" role="alert"></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-confirm" class="modal" aria-labelledby="dlg-confirm-title">
+    <div class="modal-body">
+      <h2 id="dlg-confirm-title">Confirm</h2>
+      <p id="dlg-confirm-text"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="confirm-no">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-yes">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-receipt" class="modal receipt-modal" aria-labelledby="dlg-receipt-title">
+    <div class="modal-body">
+      <h2 id="dlg-receipt-title">Receipt</h2>
+      <div id="receipt-body" class="receipt"></div>
+      <div class="modal-actions no-print">
+        <button type="button" class="btn btn-ghost" data-close>Close</button>
+        <button type="button" class="btn btn-primary" id="btn-print">Print</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="js/state.js" type="module"></script>
+  <script src="js/app.js" type="module"></script>
+</body>
+</html>
